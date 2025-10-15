@@ -56,24 +56,24 @@
         .expand-out { animation: expand-out 0.6s ease-in-out forwards; }
         .expand-in { animation: expand-in 0.6s 0.1s ease-out forwards; opacity: 0;}
         @keyframes expand-out {
-            from { transform: scaleX(1); opacity: 1; }
-            to { transform: scaleX(0.8); opacity: 0; }
+            from { transform: scale(1); letter-spacing: normal; opacity: 1; }
+            to { transform: scale(1.1); letter-spacing: 4px; opacity: 0; }
         }
         @keyframes expand-in {
-            from { transform: scaleX(1.2); opacity: 0; }
-            to { transform: scaleX(1); opacity: 1; }
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
         }
 
         /* Pinch In / Factor */
         .factor-out { animation: factor-out 0.6s ease-in-out forwards; }
         .factor-in { animation: factor-in 0.6s 0.1s ease-out forwards; opacity: 0;}
         @keyframes factor-out {
-            from { transform: scaleX(1); opacity: 1; }
-            to { transform: scaleX(1.2); opacity: 0; }
+            from { transform: scale(1); letter-spacing: normal; opacity: 1; }
+            to { transform: scale(0.9); letter-spacing: -2px; opacity: 0; }
         }
         @keyframes factor-in {
-            from { transform: scaleX(0.8); opacity: 0; }
-            to { transform: scaleX(1); opacity: 1; }
+            from { transform: scale(1.1); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
         }
 
         /* Swipe / Isolate */
@@ -296,16 +296,24 @@
                     setTimeout(() => {
                         switch (action) {
                             case 'expand':
-                                equationDisplay.innerHTML = `<div class="expand-out">(x+2)²</div>`;
+                                equationDisplay.innerHTML = `<div>(x+2)²</div>`;
+                                setTimeout(() => {
+                                    const eq = equationDisplay.querySelector('div');
+                                    if(eq) eq.classList.add('expand-out');
+                                }, 500);
                                 setTimeout(() => {
                                     equationDisplay.innerHTML = `<div class="expand-in">x²+4x+4</div>`;
-                                }, 600);
+                                }, 850); // 250ms delay + 600ms animation
                                 break;
                             case 'factor':
-                                equationDisplay.innerHTML = `<div class="factor-out">x²+4x+4</div>`;
+                                equationDisplay.innerHTML = `<div>x²+4x+4</div>`;
+                                setTimeout(() => {
+                                    const eq = equationDisplay.querySelector('div');
+                                    if(eq) eq.classList.add('factor-out');
+                                }, 500);
                                 setTimeout(() => {
                                     equationDisplay.innerHTML = `<div class="factor-in">(x+2)(x+2)</div>`;
-                                }, 600);
+                                }, 850); // 250ms delay + 600ms animation
                                 break;
                             case 'isolate':
                                 equationDisplay.innerHTML = `
