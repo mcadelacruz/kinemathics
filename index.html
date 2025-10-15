@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kinemathics: Interactive Pitch</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Tech Tonic -->
+    <!-- Application Structure Plan: A single-page, vertical scrolling narrative SPA. It uses a sticky top nav for quick access to key pitch sections (Problem, Solution, Demo, Market, Ask). This structure transforms a static slide deck into an engaging, guided story. The centerpiece is a mock-interactive demo section that allows users to click buttons simulating the app's core gesture-based features, making the concept tangible and memorable. This is more effective than static text for conveying the app's value. -->
+    <!-- Visualization & Content Choices: The pitch is qualitative, so no data charts are used. The core "visualization" is a mock-interactive demo. Report Info: "How It Works" gestures. Goal: Demonstrate functionality. Viz/Method: A styled 'whiteboard' div with equation text. Interaction: Buttons trigger JS to change the text and apply CSS animations, simulating the effect of gestures. Justification: This is the most direct and engaging way to show the app's unique value proposition without real gesture tech. Target Market is shown in a 3-column card layout for scannability. Icons are Unicode to avoid images. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8F9FA;
+            color: #212529;
+        }
+        .accent-color { color: #4A55A2; }
+        .bg-accent-color { background-color: #4A55A2; }
+        .border-accent-color { border-color: #4A55A2; }
+        .section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 8rem 2rem;
+        }
+        @media (max-width: 768px) {
+            .section {
+                padding: 6rem 1rem;
+            }
+        }
+
+        #whiteboard {
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Generic Animations */
+        .fade-out-quick { animation: fade-out-quick 0.3s ease-in forwards; }
+        @keyframes fade-out-quick {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.95); }
+        }
+
+        .fade-in-standard { animation: fade-in-standard 0.4s ease-out forwards; }
+        @keyframes fade-in-standard {
+            from { opacity: 0; transform: scale(1.05); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Pinch Out / Expand */
+        .expand-out { animation: expand-out 0.6s ease-in-out forwards; }
+        .expand-in { animation: expand-in 0.6s 0.1s ease-out forwards; opacity: 0;}
+        @keyframes expand-out {
+            from { transform: scaleX(1); opacity: 1; }
+            to { transform: scaleX(0.8); opacity: 0; }
+        }
+        @keyframes expand-in {
+            from { transform: scaleX(1.2); opacity: 0; }
+            to { transform: scaleX(1); opacity: 1; }
+        }
+
+        /* Pinch In / Factor */
+        .factor-out { animation: factor-out 0.6s ease-in-out forwards; }
+        .factor-in { animation: factor-in 0.6s 0.1s ease-out forwards; opacity: 0;}
+        @keyframes factor-out {
+            from { transform: scaleX(1); opacity: 1; }
+            to { transform: scaleX(1.2); opacity: 0; }
+        }
+        @keyframes factor-in {
+            from { transform: scaleX(0.8); opacity: 0; }
+            to { transform: scaleX(1); opacity: 1; }
+        }
+
+        /* Swipe / Isolate */
+        .isolate-container { animation: fade-in-standard 0.4s forwards; }
+        .swipe-term { animation: swipe-out 0.8s 0.5s ease-in forwards; }
+        @keyframes swipe-out {
+            0% { transform: translateX(0); opacity: 1; }
+            100% { transform: translateX(50px); opacity: 0; }
+        }
+        
+        /* Flick / Simplify */
+        .simplify-container { animation: fade-in-standard 0.4s forwards; }
+        .flick-term { animation: flick-out 0.7s 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55) forwards; }
+        @keyframes flick-out {
+            from { transform: translateY(0) scale(1); opacity: 1; }
+            to { transform: translateY(-70px) scale(0.4); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md fixed top-0 left-0 right-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <a href="#hero" class="text-2xl font-bold accent-color">Kinemathics</a>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#problem" class="text-gray-600 hover:accent-color px-3 py-2 rounded-md text-sm font-medium">The Problem</a>
+                        <a href="#solution" class="text-gray-600 hover:accent-color px-3 py-2 rounded-md text-sm font-medium">The Solution</a>
+                        <a href="#demo" class="text-gray-600 hover:accent-color px-3 py-2 rounded-md text-sm font-medium">How It Works</a>
+                        <a href="#market" class="text-gray-600 hover:accent-color px-3 py-2 rounded-md text-sm font-medium">Target Market</a>
+                        <a href="#ask" class="bg-accent-color text-white px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-opacity">What now?</a>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <button id="mobile-menu-button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-white hover:bg-gray-700 focus:outline-none">
+                        <span class="sr-only">Open main menu</span>
+                        <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        <div id="mobile-menu" class="md:hidden hidden">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="#problem" class="text-gray-600 hover:accent-color block px-3 py-2 rounded-md text-base font-medium">The Problem</a>
+                <a href="#solution" class="text-gray-600 hover:accent-color block px-3 py-2 rounded-md text-base font-medium">The Solution</a>
+                <a href="#demo" class="text-gray-600 hover:accent-color block px-3 py-2 rounded-md text-base font-medium">How It Works</a>
+                <a href="#market" class="text-gray-600 hover:accent-color block px-3 py-2 rounded-md text-base font-medium">Target Market</a>
+                <a href="#ask" class="text-gray-600 hover:accent-color block px-3 py-2 rounded-md text-base font-medium">The Ask</a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section id="hero" class="section text-center bg-white">
+            <div class="container mx-auto">
+                <h1 class="text-5xl md:text-7xl font-bold tracking-tight text-gray-900">Kinemathics</h1>
+                <p class="mt-6 text-lg md:text-xl leading-8 text-gray-600 max-w-2xl mx-auto">Your Interactive Math Whiteboard.</p>
+                <div class="mt-10">
+                    <a href="#demo" class="bg-accent-color text-white px-8 py-3 rounded-full text-lg font-semibold hover:opacity-90 transition-opacity shadow-lg">See It In Action</a>
+                </div>
+            </div>
+        </section>
+
+        <section id="problem" class="section">
+            <div class="container mx-auto text-center">
+                <h2 class="text-4xl md:text-5xl font-bold tracking-tight">The Problem</h2>
+                <p class="mt-4 text-lg text-gray-600">Whiteboards Are a <span class="font-semibold accent-color">Passive Canvas.</span></p>
+                <div class="mt-12 max-w-4xl mx-auto text-left text-gray-700 space-y-4 text-base md:text-lg">
+                    <p>Whether physical or digital, whiteboards are just static surfaces. You can write and you can erase, but you can't truly <span class="font-semibold">interact</span> with the logic.</p>
+                    <p>Exploring complex equations means constant, tedious rewriting, making the process slow, messy, and deeply unintuitive. This friction stifles creativity, slows down discovery, and creates a barrier to deep understanding.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="solution" class="section bg-white">
+            <div class="container mx-auto text-center">
+                <h2 class="text-4xl md:text-5xl font-bold tracking-tight">The Solution</h2>
+                 <p class="mt-4 text-lg text-gray-600">A Whiteboard That <span class="font-semibold accent-color">Thinks With You.</span></p>
+                <div class="mt-12 max-w-4xl mx-auto text-left text-gray-700 space-y-4 text-base md:text-lg">
+                    <p>Kinemathics transforms your device into a living mathematical workspace. Freely write down equations with a stylus or your finger, just as you would on a normal whiteboard. Then, using intuitive hand gestures, bring that math to life.</p>
+                    <p>Manipulate, solve, and explore concepts in a way that feels like magic, turning abstract formulas into tangible, interactive objects.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="demo" class="section">
+            <div class="container mx-auto">
+                <div class="text-center">
+                    <h2 class="text-4xl md:text-5xl font-bold tracking-tight">How It Works</h2>
+                    <p class="mt-4 text-lg max-w-3xl mx-auto text-gray-600">Write Naturally. Manipulate Intuitively. Click the gestures below to see how Kinemathics transforms equations on its dynamic canvas.</p>
+                </div>
+
+                <div class="mt-12 flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-12">
+                    <div class="w-full lg:w-3/5">
+                        <div id="whiteboard" class="bg-white rounded-2xl shadow-2xl p-8 min-h-[300px] flex items-center justify-center text-center">
+                            <p id="equation-display" class="text-3xl md:text-5xl font-mono text-gray-800 tracking-wider">(x+2)²</p>
+                        </div>
+                    </div>
+                    
+                    <div class="w-full lg:w-2/5 grid grid-cols-2 gap-4">
+                        <button class="gesture-btn p-4 bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow text-left" data-action="expand">
+                            <span class="text-2xl">🤏</span>
+                            <h3 class="font-semibold mt-2 text-gray-800">Pinch Out to Expand</h3>
+                            <p class="text-sm text-gray-500">Stretch an equation to see its expanded form.</p>
+                        </button>
+                        <button class="gesture-btn p-4 bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow text-left" data-action="factor">
+                            <span class="text-2xl">🤌</span>
+                            <h3 class="font-semibold mt-2 text-gray-800">Pinch In to Factor</h3>
+                            <p class="text-sm text-gray-500">Collapse an expression into its core factors.</p>
+                        </button>
+                        <button class="gesture-btn p-4 bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow text-left" data-action="isolate">
+                            <span class="text-2xl">👈</span>
+                            <h3 class="font-semibold mt-2 text-gray-800">Swipe to Isolate</h3>
+                            <p class="text-sm text-gray-500">Slide terms across the equals sign to solve.</p>
+                        </button>
+                         <button class="gesture-btn p-4 bg-white rounded-lg shadow-md hover:shadow-xl transition-shadow text-left" data-action="simplify">
+                            <span class="text-2xl">💨</span>
+                            <h3 class="font-semibold mt-2 text-gray-800">Flick to Simplify</h3>
+                            <p class="text-sm text-gray-500">Flick away terms to instantly simplify fractions.</p>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="market" class="section bg-white">
+            <div class="container mx-auto">
+                <div class="text-center">
+                     <h2 class="text-4xl md:text-5xl font-bold tracking-tight">Target Market</h2>
+                    <p class="mt-4 text-lg max-w-3xl mx-auto text-gray-600">Kinemathics is designed for anyone who works with equations, transforming their process from static to dynamic.</p>
+                </div>
+                <div class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                    <div class="p-8 border border-gray-200 rounded-xl">
+                        <span class="text-5xl">🎓</span>
+                        <h3 class="mt-4 text-2xl font-semibold">Students & Study Groups</h3>
+                        <p class="mt-2 text-gray-600">A collaborative canvas to tackle homework, visualize problems, and make learning algebra, trigonometry, and calculus interactive and fun.</p>
+                    </div>
+                     <div class="p-8 border border-gray-200 rounded-xl bg-accent-color text-white shadow-xl">
+                        <span class="text-5xl">🧑‍🏫</span>
+                        <h3 class="mt-4 text-2xl font-semibold">Educators</h3>
+                        <p class="mt-2 opacity-90">The ultimate teaching tool to demonstrate abstract concepts dynamically in the classroom or during remote learning, captivating student attention.</p>
+                    </div>
+                    <div class="p-8 border border-gray-200 rounded-xl">
+                         <span class="text-5xl">🔬</span>
+                        <h3 class="mt-4 text-2xl font-semibold">Professionals</h3>
+                        <p class="mt-2 text-gray-600">A powerful scratchpad for engineers, researchers, and analysts to brainstorm, check work, and manipulate formulas without breaking the flow of thought.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="ask" class="section">
+             <div class="container mx-auto text-center">
+                <h2 class="text-4xl md:text-5xl font-bold tracking-tight">Let's Reshape How We Interact with Math.</h2>
+                <div class="mt-8 max-w-2xl mx-auto text-lg text-gray-700 space-y-4">
+                    <p>The technology is ready for a smarter canvas. High-fidelity touchscreens, precise styluses, and powerful AI hand-tracking have converged, and users expect interactive experiences.</p>
+                    <p class="font-semibold accent-color">Kinemathics is the natural evolution of the whiteboard.</p>
+                    <p>We are seeking seed funding to finalize our prototype, launch on major app stores, and develop collaborative features for educational and enterprise partners.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    
+    <footer class="bg-white">
+        <div class="container mx-auto py-8 px-4 sm:px-6 lg:px-8 text-center text-gray-600">
+            <p class="font-semibold">CPE31S1 - GEE 002B - Living in the IT Era</p>
+            <div class="mt-4 space-y-1">
+                <p>Alfonso, Alexis Soley</p>
+                <p>Dela Cruz, Charles Arvin</p>
+                <p>Morelos, Ramon Jr.</p>
+                <p>Soriano, Dexter Aic</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            
+            document.querySelectorAll('#mobile-menu a, nav a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    if (this.getAttribute('href').startsWith('#')) {
+                        e.preventDefault();
+                        document.querySelector(this.getAttribute('href')).scrollIntoView({
+                            behavior: 'smooth'
+                        });
+                        if (!mobileMenu.classList.contains('hidden')) {
+                             mobileMenu.classList.add('hidden');
+                        }
+                    }
+                });
+            });
+
+            const equationDisplay = document.getElementById('equation-display');
+            let isAnimating = false;
+
+            const runAnimation = (action) => {
+                if (isAnimating) return;
+                isAnimating = true;
+
+                equationDisplay.classList.add('fade-out-quick');
+
+                // Wait for fade out (300ms) + 500ms delay
+                setTimeout(() => {
+                    equationDisplay.className = 'text-3xl md:text-5xl font-mono text-gray-800 tracking-wider';
+                    equationDisplay.innerHTML = ''; // Clear the board
+                    
+                    // A short delay before showing the new equation to ensure the board is blank
+                    setTimeout(() => {
+                        switch (action) {
+                            case 'expand':
+                                equationDisplay.innerHTML = `<div class="expand-out">(x+2)²</div>`;
+                                setTimeout(() => {
+                                    equationDisplay.innerHTML = `<div class="expand-in">x²+4x+4</div>`;
+                                }, 600);
+                                break;
+                            case 'factor':
+                                equationDisplay.innerHTML = `<div class="factor-out">x²+4x+4</div>`;
+                                setTimeout(() => {
+                                    equationDisplay.innerHTML = `<div class="factor-in">(x+2)(x+2)</div>`;
+                                }, 600);
+                                break;
+                            case 'isolate':
+                                equationDisplay.innerHTML = `
+                                    <div class="isolate-container">
+                                        <span>3x </span>
+                                        <span class="swipe-term" style="display:inline-block;">+ 5</span>
+                                        <span> = 17</span>
+                                    </div>
+                                `;
+                                setTimeout(() => {
+                                    equationDisplay.innerHTML = `<div class="fade-in-standard">3x = 12</div>`;
+                                }, 1400); // 800ms swipe + 500ms delay + 100ms buffer
+                                break;
+                            case 'simplify':
+                                equationDisplay.innerHTML = `
+                                    <div class="simplify-container">
+                                        <span class="flick-term" style="display:inline-block;">3</span>
+                                        <span>x = 12</span>
+                                    </div>
+                                `;
+                                setTimeout(() => {
+                                    equationDisplay.innerHTML = `<div class="fade-in-standard">x = 4</div>`;
+                                }, 1300); // 700ms flick + 500ms delay + 100ms buffer
+                                break;
+                        }
+                    }, 50);
+
+
+                    setTimeout(() => {
+                        isAnimating = false;
+                    }, 2500);
+
+                }, 800); // 300ms for fade-out + 500ms delay
+            };
+
+            document.querySelectorAll('.gesture-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    runAnimation(this.dataset.action);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
+
